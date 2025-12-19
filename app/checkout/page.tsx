@@ -51,12 +51,13 @@ export default function CheckoutPage() {
           </div>
         </div>
 
-        <button
-          className="mt-6 w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold transition"
-          disabled
+        <a
+        href={`/register?${searchParams.toString()}`}
+        className="mt-6 block w-full text-center bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold transition"
         >
-          Pay Now (Coming Soon)
-        </button>
+        Continue to Registration
+        </a>
+
       </div>
     </main>
   );
