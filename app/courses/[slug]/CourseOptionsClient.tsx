@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+
 
 export default function CourseOptionsClient({
   courseName,
@@ -23,6 +25,8 @@ export default function CourseOptionsClient({
   const [selectedFrequency, setSelectedFrequency] = useState<number | null>(null);
   const [learningMode, setLearningMode] =
     useState<"batch" | "one-to-one" | null>(null);
+      const router = useRouter();
+
       const basePrices: Record<number, number> = isCombinedScience
     ? {
         12: 4500,
@@ -143,11 +147,22 @@ export default function CourseOptionsClient({
             ₹{finalPrice.toLocaleString()}
           </p>
 
-          <button className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold transition">
+          <button
+            onClick={() => {
+                if (!selectedFrequency || !learningMode || !finalPrice) return;
+
+                router.push(
+                `/checkout?course=${courseName}&freq=${selectedFrequency}&mode=${learningMode}&price=${finalPrice}`
+                );
+            }}
+            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold transition"
+            >
             Proceed to Checkout
-          </button>
+            </button>
+
         </div>
-      )}
+      )
+    }
 
     </>
   );
