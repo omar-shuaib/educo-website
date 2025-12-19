@@ -23,6 +23,25 @@ export default function CourseOptionsClient({
   const [selectedFrequency, setSelectedFrequency] = useState<number | null>(null);
   const [learningMode, setLearningMode] =
     useState<"batch" | "one-to-one" | null>(null);
+      const basePrices: Record<number, number> = isCombinedScience
+    ? {
+        12: 4500,
+        24: 8000,
+      }
+    : {
+        8: 3000,
+        16: 5500,
+        20: 6500,
+      };
+
+  let finalPrice: number | null = null;
+
+  if (selectedFrequency && learningMode) {
+    const base = basePrices[selectedFrequency];
+    finalPrice =
+      learningMode === "one-to-one" ? base + 2000 : base;
+  }
+
 
   return (
     <>
@@ -113,6 +132,23 @@ export default function CourseOptionsClient({
           </button>
         </div>
       </div>
+            {/* Pricing display */}
+      {finalPrice && (
+        <div className="mt-12 max-w-md rounded-xl bg-white border border-gray-200 p-6">
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">
+            Monthly Fee
+          </h3>
+
+          <p className="text-3xl font-bold text-blue-600 mb-4">
+            ₹{finalPrice.toLocaleString()}
+          </p>
+
+          <button className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold transition">
+            Proceed to Checkout
+          </button>
+        </div>
+      )}
+
     </>
   );
 }
