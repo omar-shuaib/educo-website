@@ -19,7 +19,7 @@ export default function RegisterPage() {
           <input
             type="text"
             placeholder="Full name"
-            className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-600"
+            className="w-full border border-gray-300 rounded-lg px-4 py-2 text-gray-900 placeholder-gray-400 focus:outline-none focus:border-blue-600"
           />
         </div>
 
@@ -30,7 +30,7 @@ export default function RegisterPage() {
           <input
             type="email"
             placeholder="Email"
-            className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-600"
+            className="w-full border border-gray-300 rounded-lg px-4 py-2 text-gray-900 placeholder-gray-400 focus:outline-none focus:border-blue-600"
           />
         </div>
 
@@ -41,7 +41,7 @@ export default function RegisterPage() {
           <input
             type="tel"
             placeholder="Phone number"
-            className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-600"
+            className="w-full border border-gray-300 rounded-lg px-4 py-2 text-gray-900 placeholder-gray-400 focus:outline-none focus:border-blue-600"
           />
         </div>
 
@@ -49,7 +49,7 @@ export default function RegisterPage() {
           <label className="block text-sm font-medium text-gray-700 mb-1">
             Grade
           </label>
-          <select className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-600">
+          <select className="w-full border border-gray-300 rounded-lg px-4 py-2 text-gray-900 focus:outline-none focus:border-blue-600">
             <option>Grade 6</option>
             <option>Grade 7</option>
             <option>Grade 8</option>
@@ -67,7 +67,7 @@ export default function RegisterPage() {
           Proceed to Payment
         </button>
 
-        {/* Debug info (temporary, remove later) */}
+        {/* Debug info (temporary) */}
         <p className="text-xs text-gray-400 text-center">
           Selected options carried over: {searchParams.toString()}
         </p>
