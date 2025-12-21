@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import AuthGuard from "@/components/authguard";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
@@ -22,16 +23,25 @@ type Enrollment = {
 };
 
 export default function DashboardPage() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+  const router = useRouter();
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const loadData = async () => {
-      if (!user) return;
+    if (authLoading) return;
+    if (!user) return;
 
+    // 🔁 Redirect admins to admin dashboard
+    const role = user.app_metadata?.role;
+    if (["admin", "teacher"].includes(role)) {
+      router.replace("/admin");
+      return;
+    }
+
+    const loadData = async () => {
       const [{ data: profileData }, { data: enrollmentData }] =
         await Promise.all([
           supabase.from("profiles").select("*").eq("id", user.id).single(),
@@ -47,7 +57,15 @@ export default function DashboardPage() {
     };
 
     loadData();
-  }, [user]);
+  }, [user, authLoading, router]);
+
+  if (loading) {
+    return (
+      <AuthGuard>
+        <p className="p-10 text-gray-700">Loading dashboard…</p>
+      </AuthGuard>
+    );
+  }
 
   return (
     <AuthGuard>
@@ -56,98 +74,66 @@ export default function DashboardPage() {
           Student Dashboard
         </h1>
 
-        {loading && (
-          <p className="text-gray-500">Loading dashboard…</p>
-        )}
+        <div className="grid gap-6 max-w-4xl">
+          {/* PROFILE */}
+          <div className="bg-white border border-gray-200 rounded-xl p-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">
+              My Profile
+            </h2>
 
-        {!loading && (
-          <div className="grid gap-6 max-w-4xl">
-
-            {/* PROFILE (READ-ONLY) */}
-            <div className="bg-white border border-gray-200 rounded-xl p-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                My Profile
-              </h2>
-
-              {profile && (
-                <div className="space-y-2 text-gray-700">
-                  <p>
-                    <span className="font-medium">Name:</span>{" "}
-                    {profile.name || "—"}
-                  </p>
-                  <p>
-                    <span className="font-medium">Email:</span>{" "}
-                    {profile.email}
-                  </p>
-                  <p>
-                    <span className="font-medium">Grade:</span>{" "}
-                    {profile.grade || "—"}
-                  </p>
-                </div>
-              )}
-
-              <p className="mt-4 text-sm text-gray-500">
-                To update your details, please contact your teacher or admin.
-              </p>
-            </div>
-
-            {/* MY COURSES */}
-            <div className="bg-white border border-gray-200 rounded-xl p-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                My Courses
-              </h2>
-
-              {enrollments.length === 0 && (
-                <p className="text-gray-600">
-                  You haven’t enrolled in any courses yet.
+            {profile && (
+              <div className="space-y-2 text-gray-700">
+                <p>
+                  <span className="font-medium">Name:</span>{" "}
+                  {profile.name || "—"}
                 </p>
-              )}
-
-              {enrollments.length > 0 && (
-                <div className="space-y-4">
-                  {enrollments.map((e) => (
-                    <div
-                      key={e.id}
-                      className="border border-gray-100 rounded-lg p-4"
-                    >
-                      <p className="font-medium text-gray-900 capitalize">
-                        {e.course}
-                      </p>
-                      <p className="text-sm text-gray-600">
-                        {e.mode?.replace("-", " ")} •{" "}
-                        {e.frequency} / month
-                      </p>
-                      <p className="text-sm font-medium text-blue-600 mt-1">
-                        ₹{e.price}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* UPCOMING CLASSES */}
-            <div className="bg-white border border-gray-200 rounded-xl p-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-2">
-                Upcoming Classes
-              </h2>
-              <p className="text-gray-600">
-                Class schedule will appear here once assigned.
-              </p>
-            </div>
-
-            {/* PAYMENTS */}
-            <div className="bg-white border border-gray-200 rounded-xl p-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-2">
-                Payments
-              </h2>
-              <p className="text-gray-600">
-                Payment history and invoices will appear here.
-              </p>
-            </div>
-
+                <p>
+                  <span className="font-medium">Email:</span>{" "}
+                  {profile.email}
+                </p>
+                <p>
+                  <span className="font-medium">Grade:</span>{" "}
+                  {profile.grade || "—"}
+                </p>
+              </div>
+            )}
           </div>
-        )}
+
+          {/* MY COURSES */}
+          <div className="bg-white border border-gray-200 rounded-xl p-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">
+              My Courses
+            </h2>
+
+            {enrollments.length === 0 && (
+              <p className="text-gray-600">
+                You haven’t enrolled in any courses yet.
+              </p>
+            )}
+
+            {enrollments.length > 0 && (
+              <div className="space-y-4">
+                {enrollments.map((e) => (
+                  <div
+                    key={e.id}
+                    className="border border-gray-100 rounded-lg p-4"
+                  >
+                    <p className="font-medium text-gray-900 capitalize">
+                      {e.course}
+                    </p>
+                    <p className="text-sm text-gray-600">
+                      {e.mode?.replace("-", " ")} •{" "}
+                      {e.frequency} / month
+                    </p>
+                    <p className="text-sm font-medium text-blue-600 mt-1">
+                      ₹{e.price}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       </main>
     </AuthGuard>
   );
