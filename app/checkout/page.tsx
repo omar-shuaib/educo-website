@@ -1,15 +1,53 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
+import { useState } from "react";
 import AuthGuard from "@/components/authguard";
+import { supabase } from "@/lib/supabaseClient";
+import { useAuth } from "@/context/AuthContext";
 
 export default function CheckoutPage() {
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const { user } = useAuth();
+
+  const [saving, setSaving] = useState(false);
 
   const course = searchParams.get("course");
-  const freq = searchParams.get("freq");
+  const frequency = searchParams.get("freq");
   const mode = searchParams.get("mode");
   const price = searchParams.get("price");
+
+  const handleEnroll = async () => {
+    if (!user) return;
+
+    setSaving(true);
+
+    console.log("ENROLLMENT INSERT START");
+
+    const { data, error } = await supabase
+      .from("enrollments")
+      .insert({
+        user_id: user.id,
+        course,
+        frequency,
+        mode,
+        price: price ? Number(price) : null,
+      })
+      .select();
+
+    console.log("ENROLLMENT INSERT DATA:", data);
+    console.log("ENROLLMENT INSERT ERROR:", error);
+
+    if (error) {
+      alert("Failed to save enrollment. Check console.");
+    } else {
+      alert("Enrollment saved successfully!");
+      router.push("/dashboard");
+    }
+
+    setSaving(false);
+  };
 
   return (
     <AuthGuard>
@@ -32,14 +70,14 @@ export default function CheckoutPage() {
             </div>
 
             <div className="flex justify-between">
-              <span>Classes per month</span>
+              <span>Classes / month</span>
               <span className="font-medium">
-                {freq}
+                {frequency}
               </span>
             </div>
 
             <div className="flex justify-between">
-              <span>Learning mode</span>
+              <span>Mode</span>
               <span className="font-medium capitalize">
                 {mode?.replace("-", " ")}
               </span>
@@ -54,10 +92,11 @@ export default function CheckoutPage() {
           </div>
 
           <button
-            className="mt-6 w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold transition"
-            disabled
+            onClick={handleEnroll}
+            disabled={saving}
+            className="mt-6 w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold disabled:opacity-50"
           >
-            Pay Now (Coming Soon)
+            {saving ? "Saving…" : "Confirm Enrollment"}
           </button>
         </div>
       </main>
