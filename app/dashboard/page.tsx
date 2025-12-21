@@ -28,10 +28,10 @@ export default function DashboardPage() {
         .select("*")
         .order("created_at", { ascending: false });
 
-      if (error) {
-        console.error("Enrollment fetch error:", error.message);
-      } else {
+      if (!error) {
         setEnrollments(data || []);
+      } else {
+        console.error(error);
       }
 
       setLoading(false);
@@ -43,56 +43,72 @@ export default function DashboardPage() {
   return (
     <AuthGuard>
       <main className="min-h-screen bg-gray-50 px-6 py-20">
-        <h1 className="text-4xl font-bold text-gray-900 mb-6">
+        <h1 className="text-4xl font-bold text-gray-900 mb-8">
           Student Dashboard
         </h1>
 
-        {loading && (
-          <p className="text-gray-500">Loading enrollments…</p>
-        )}
+        <div className="grid gap-6 max-w-4xl">
 
-        {!loading && enrollments.length === 0 && (
-          <div className="bg-white border border-gray-200 rounded-xl p-6 max-w-xl">
+          {/* MY COURSES */}
+          <div className="bg-white border border-gray-200 rounded-xl p-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">
+              My Courses
+            </h2>
+
+            {loading && (
+              <p className="text-gray-500">Loading courses…</p>
+            )}
+
+            {!loading && enrollments.length === 0 && (
+              <p className="text-gray-600">
+                You haven’t enrolled in any courses yet.
+              </p>
+            )}
+
+            {!loading && enrollments.length > 0 && (
+              <div className="space-y-4">
+                {enrollments.map((enrollment) => (
+                  <div
+                    key={enrollment.id}
+                    className="border border-gray-100 rounded-lg p-4"
+                  >
+                    <p className="font-medium text-gray-900 capitalize">
+                      {enrollment.course}
+                    </p>
+                    <p className="text-sm text-gray-600">
+                      {enrollment.mode?.replace("-", " ")} •{" "}
+                      {enrollment.frequency} classes / month
+                    </p>
+                    <p className="text-sm font-medium text-blue-600 mt-1">
+                      ₹{enrollment.price}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* UPCOMING CLASSES */}
+          <div className="bg-white border border-gray-200 rounded-xl p-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-2">
+              Upcoming Classes
+            </h2>
             <p className="text-gray-600">
-              You haven’t enrolled in any courses yet.
+              Your class schedule will appear here once classes are assigned.
             </p>
           </div>
-        )}
 
-        {!loading && enrollments.length > 0 && (
-          <div className="grid gap-6 max-w-2xl">
-            {enrollments.map((enrollment) => (
-              <div
-                key={enrollment.id}
-                className="bg-white border border-gray-200 rounded-xl p-6"
-              >
-                <h2 className="text-lg font-semibold text-gray-900 mb-2 capitalize">
-                  {enrollment.course}
-                </h2>
-
-                <div className="text-gray-700 space-y-1">
-                  <p>
-                    <span className="font-medium">Mode:</span>{" "}
-                    {enrollment.mode?.replace("-", " ")}
-                  </p>
-                  <p>
-                    <span className="font-medium">Classes / month:</span>{" "}
-                    {enrollment.frequency}
-                  </p>
-                  <p>
-                    <span className="font-medium">Price:</span>{" "}
-                    ₹{enrollment.price}
-                  </p>
-                </div>
-
-                <p className="text-xs text-gray-400 mt-4">
-                  Enrolled on{" "}
-                  {new Date(enrollment.created_at).toLocaleDateString()}
-                </p>
-              </div>
-            ))}
+          {/* PAYMENTS */}
+          <div className="bg-white border border-gray-200 rounded-xl p-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-2">
+              Payments
+            </h2>
+            <p className="text-gray-600">
+              Payment history and invoices will be shown here.
+            </p>
           </div>
-        )}
+
+        </div>
       </main>
     </AuthGuard>
   );
