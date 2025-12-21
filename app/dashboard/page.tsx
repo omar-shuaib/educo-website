@@ -27,10 +27,6 @@ export default function DashboardPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [loading, setLoading] = useState(true);
-  const [editing, setEditing] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [name, setName] = useState("");
-  const [grade, setGrade] = useState("");
 
   useEffect(() => {
     const loadData = async () => {
@@ -45,40 +41,13 @@ export default function DashboardPage() {
             .order("created_at", { ascending: false }),
         ]);
 
-      if (profileData) {
-        setProfile(profileData);
-        setName(profileData.name || "");
-        setGrade(profileData.grade || "");
-      }
-
+      setProfile(profileData);
       setEnrollments(enrollmentData || []);
       setLoading(false);
     };
 
     loadData();
   }, [user]);
-
-  const handleSaveProfile = async () => {
-    if (!user) return;
-
-    setSaving(true);
-
-    const { error } = await supabase
-      .from("profiles")
-      .update({ name, grade })
-      .eq("id", user.id);
-
-    if (error) {
-      alert("Failed to update profile");
-    } else {
-      setProfile((prev) =>
-        prev ? { ...prev, name, grade } : prev
-      );
-      setEditing(false);
-    }
-
-    setSaving(false);
-  };
 
   return (
     <AuthGuard>
@@ -94,23 +63,13 @@ export default function DashboardPage() {
         {!loading && (
           <div className="grid gap-6 max-w-4xl">
 
-            {/* PROFILE */}
+            {/* PROFILE (READ-ONLY) */}
             <div className="bg-white border border-gray-200 rounded-xl p-6">
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-lg font-semibold text-gray-900">
-                  My Profile
-                </h2>
-                {!editing && (
-                  <button
-                    onClick={() => setEditing(true)}
-                    className="text-sm text-blue-600 hover:underline"
-                  >
-                    Edit
-                  </button>
-                )}
-              </div>
+              <h2 className="text-lg font-semibold text-gray-900 mb-4">
+                My Profile
+              </h2>
 
-              {!editing && profile && (
+              {profile && (
                 <div className="space-y-2 text-gray-700">
                   <p>
                     <span className="font-medium">Name:</span>{" "}
@@ -127,52 +86,9 @@ export default function DashboardPage() {
                 </div>
               )}
 
-              {editing && (
-                <div className="space-y-4">
-                  <input
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Name"
-                    className="w-full border border-gray-300 rounded-lg px-4 py-2 text-gray-900"
-                  />
-
-                  <select
-                    value={grade}
-                    onChange={(e) => setGrade(e.target.value)}
-                    className="w-full border border-gray-300 rounded-lg px-4 py-2 text-gray-900"
-                  >
-                    <option value="">Select grade</option>
-                    <option>Grade 6</option>
-                    <option>Grade 7</option>
-                    <option>Grade 8</option>
-                    <option>Grade 9</option>
-                    <option>Grade 10</option>
-                    <option>Grade 11</option>
-                    <option>Grade 12</option>
-                  </select>
-
-                  <div className="flex gap-3">
-                    <button
-                      onClick={handleSaveProfile}
-                      disabled={saving}
-                      className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium disabled:opacity-50"
-                    >
-                      {saving ? "Saving…" : "Save"}
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        setEditing(false);
-                        setName(profile?.name || "");
-                        setGrade(profile?.grade || "");
-                      }}
-                      className="text-gray-600 hover:underline"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              )}
+              <p className="mt-4 text-sm text-gray-500">
+                To update your details, please contact your teacher or admin.
+              </p>
             </div>
 
             {/* MY COURSES */}
@@ -210,22 +126,23 @@ export default function DashboardPage() {
               )}
             </div>
 
-            {/* PLACEHOLDERS */}
+            {/* UPCOMING CLASSES */}
             <div className="bg-white border border-gray-200 rounded-xl p-6">
               <h2 className="text-lg font-semibold text-gray-900 mb-2">
                 Upcoming Classes
               </h2>
               <p className="text-gray-600">
-                Class schedule will appear here.
+                Class schedule will appear here once assigned.
               </p>
             </div>
 
+            {/* PAYMENTS */}
             <div className="bg-white border border-gray-200 rounded-xl p-6">
               <h2 className="text-lg font-semibold text-gray-900 mb-2">
                 Payments
               </h2>
               <p className="text-gray-600">
-                Payment history will appear here.
+                Payment history and invoices will appear here.
               </p>
             </div>
 
