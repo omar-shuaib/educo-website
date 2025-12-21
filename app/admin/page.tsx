@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import AuthGuard from "@/components/authguard";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/context/AuthContext";
 
@@ -15,107 +14,86 @@ type Profile = {
 };
 
 export default function AdminDashboard() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const router = useRouter();
 
-  const [myRole, setMyRole] = useState<string | null>(null);
   const [profiles, setProfiles] = useState<Profile[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [checking, setChecking] = useState(true);
 
   useEffect(() => {
-    const checkRoleAndFetch = async () => {
-      if (!user) return;
+    if (authLoading) return;
+    if (!user) {
+      router.replace("/login");
+      return;
+    }
 
-      // 1️⃣ Fetch logged-in user's role
-      const { data: myProfile, error: roleError } = await supabase
-        .from("profiles")
-        .select("role")
-        .eq("id", user.id)
-        .single();
+    const init = async () => {
+      // ✅ READ ROLE FROM JWT (NO DB QUERY)
+      const role =
+        user.app_metadata?.role ||
+        user.user_metadata?.role ||
+        null;
 
-      if (roleError || !myProfile) {
+      // 🚫 HARD BLOCK
+      if (!["admin", "teacher"].includes(role)) {
         router.replace("/dashboard");
         return;
       }
 
-      // 🚫 Block students
-      if (!["admin", "teacher"].includes(myProfile.role)) {
-        router.replace("/dashboard");
-        return;
-      }
-
-      setMyRole(myProfile.role);
-
-      // 2️⃣ Fetch all profiles (admins only)
+      // ✅ Admin confirmed → fetch all profiles
       const { data, error } = await supabase
         .from("profiles")
         .select("*")
         .order("created_at", { ascending: false });
 
-      if (!error) {
-        setProfiles(data || []);
-      } else {
+      if (error) {
         console.error(error);
+      } else {
+        setProfiles(data || []);
       }
 
-      setLoading(false);
+      setChecking(false);
     };
 
-    checkRoleAndFetch();
-  }, [user, router]);
+    init();
+  }, [user, authLoading, router]);
+
+  if (checking) {
+    return (
+      <div className="p-10 text-gray-700">
+        Checking admin permissions…
+      </div>
+    );
+  }
 
   return (
-    <AuthGuard>
-      <main className="min-h-screen bg-gray-50 px-6 py-20">
-        <h1 className="text-4xl font-bold text-gray-900 mb-8">
-          Admin Dashboard
-        </h1>
+    <main className="min-h-screen bg-gray-50 px-6 py-20">
+      <h1 className="text-4xl font-bold text-gray-900 mb-8">
+        Admin Dashboard
+      </h1>
 
-        {loading && (
-          <p className="text-gray-700">Checking permissions…</p>
-        )}
-
-        {!loading && (
-          <div className="bg-white border border-gray-200 rounded-xl p-6 overflow-x-auto">
-            <table className="w-full border-collapse">
-              <thead>
-                <tr className="border-b border-gray-300 text-left">
-                  <th className="py-3 text-gray-900 font-semibold">Name</th>
-                  <th className="py-3 text-gray-900 font-semibold">Email</th>
-                  <th className="py-3 text-gray-900 font-semibold">Grade</th>
-                  <th className="py-3 text-gray-900 font-semibold">Role</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {profiles.map((p) => (
-                  <tr
-                    key={p.id}
-                    className="border-b last:border-0 hover:bg-gray-50"
-                  >
-                    <td className="py-3 text-gray-800">{p.name || "—"}</td>
-                    <td className="py-3 text-gray-800">{p.email}</td>
-                    <td className="py-3 text-gray-800">{p.grade || "—"}</td>
-                    <td className="py-3">
-                      <span
-                        className={`px-2 py-1 rounded text-sm font-medium ${
-                          p.role === "admin"
-                            ? "bg-purple-100 text-purple-800"
-                            : p.role === "teacher"
-                            ? "bg-green-100 text-green-800"
-                            : "bg-blue-100 text-blue-800"
-                        }`}
-                      >
-                        {p.role}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </main>
-    </AuthGuard>
+      <div className="bg-white border border-gray-200 rounded-xl p-6 overflow-x-auto">
+        <table className="w-full border-collapse">
+          <thead>
+            <tr className="border-b border-gray-300 text-left">
+              <th className="py-3 text-gray-900 font-semibold">Name</th>
+              <th className="py-3 text-gray-900 font-semibold">Email</th>
+              <th className="py-3 text-gray-900 font-semibold">Grade</th>
+              <th className="py-3 text-gray-900 font-semibold">Role</th>
+            </tr>
+          </thead>
+          <tbody>
+            {profiles.map((p) => (
+              <tr key={p.id} className="border-b last:border-0">
+                <td className="py-3 text-gray-800">{p.name || "—"}</td>
+                <td className="py-3 text-gray-800">{p.email}</td>
+                <td className="py-3 text-gray-800">{p.grade || "—"}</td>
+                <td className="py-3 text-gray-800">{p.role}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </main>
   );
 }
