@@ -12,6 +12,7 @@ export default function CheckoutPage() {
   const { user } = useAuth();
 
   const [saving, setSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const course = searchParams.get("course");
   const frequency = searchParams.get("freq");
@@ -22,31 +23,29 @@ export default function CheckoutPage() {
     if (!user) return;
 
     setSaving(true);
+    setErrorMsg(null);
 
-    console.log("ENROLLMENT INSERT START");
-
-    const { data, error } = await supabase
-      .from("enrollments")
-      .insert({
-        user_id: user.id,
-        course,
-        frequency,
-        mode,
-        price: price ? Number(price) : null,
-      })
-      .select();
-
-    console.log("ENROLLMENT INSERT DATA:", data);
-    console.log("ENROLLMENT INSERT ERROR:", error);
+    const { error } = await supabase.from("enrollments").insert({
+      user_id: user.id,
+      course,
+      frequency,
+      mode,
+      price: price ? Number(price) : null,
+    });
 
     if (error) {
-      alert("Failed to save enrollment. Check console.");
-    } else {
-      alert("Enrollment saved successfully!");
-      router.push("/dashboard");
+      // PostgreSQL unique constraint error
+      if (error.code === "23505") {
+        setErrorMsg("You are already enrolled in this course.");
+      } else {
+        console.error(error);
+        setErrorMsg("Something went wrong. Please try again.");
+      }
+      setSaving(false);
+      return;
     }
 
-    setSaving(false);
+    router.push("/dashboard");
   };
 
   return (
@@ -90,6 +89,12 @@ export default function CheckoutPage() {
               </span>
             </div>
           </div>
+
+          {errorMsg && (
+            <p className="mt-4 text-sm text-red-600">
+              {errorMsg}
+            </p>
+          )}
 
           <button
             onClick={handleEnroll}
