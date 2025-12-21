@@ -28,7 +28,7 @@ export default function LoginPage() {
       alert(error.message);
     } else {
       alert("Login successful!");
-      router.push("/"); // temporary redirect
+      router.push("/dashboard"); // temporary redirect
     }
 
     setLoading(false);
