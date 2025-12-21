@@ -3,7 +3,6 @@
 import { useSearchParams, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import AuthGuard from "@/components/authguard";
 import { useAuth } from "@/context/AuthContext";
 
 export default function RegisterPage() {
@@ -14,11 +13,9 @@ export default function RegisterPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [phone, setPhone] = useState("");
-  const [grade, setGrade] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // 🚫 Redirect logged-in users away from register
+  // ✅ Redirect ONLY if user is already logged in
   useEffect(() => {
     if (!loading && user) {
       router.replace("/dashboard");
@@ -41,60 +38,67 @@ export default function RegisterPage() {
     if (error) {
       alert(error.message);
     } else {
-      alert("Account created! Please check your email to confirm.");
+      alert("Account created! Please check your email.");
       router.replace("/login");
     }
 
     setSubmitting(false);
   };
 
+  // Optional loading guard to avoid flicker
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-gray-500">
+        Loading…
+      </div>
+    );
+  }
+
   return (
-    <AuthGuard>
-      <main className="min-h-screen bg-gray-50 px-6 py-20">
-        <h1 className="text-4xl font-bold text-gray-900 mb-8">
-          Student Registration
-        </h1>
+    <main className="min-h-screen bg-gray-50 px-6 py-20">
+      <h1 className="text-4xl font-bold text-gray-900 mb-8">
+        Student Registration
+      </h1>
 
-        <form
-          className="max-w-md bg-white border border-gray-200 rounded-xl p-6 space-y-5"
-          onSubmit={(e) => e.preventDefault()}
+      <form
+        className="max-w-md bg-white border border-gray-200 rounded-xl p-6 space-y-5"
+        onSubmit={(e) => e.preventDefault()}
+      >
+        <input
+          placeholder="Student name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className="w-full border border-gray-300 rounded-lg px-4 py-2 text-gray-900"
+        />
+
+        <input
+          placeholder="Email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="w-full border border-gray-300 rounded-lg px-4 py-2 text-gray-900"
+        />
+
+        <input
+          type="password"
+          placeholder="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          className="w-full border border-gray-300 rounded-lg px-4 py-2 text-gray-900"
+        />
+
+        <button
+          type="button"
+          onClick={handleSignup}
+          disabled={submitting}
+          className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold disabled:opacity-50"
         >
-          <input
-            placeholder="Student name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="w-full border border-gray-300 rounded-lg px-4 py-2 text-gray-900"
-          />
+          {submitting ? "Creating account…" : "Create Account"}
+        </button>
 
-          <input
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full border border-gray-300 rounded-lg px-4 py-2 text-gray-900"
-          />
-
-          <input
-            type="password"
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full border border-gray-300 rounded-lg px-4 py-2 text-gray-900"
-          />
-
-          <button
-            type="button"
-            onClick={handleSignup}
-            disabled={submitting}
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold disabled:opacity-50"
-          >
-            {submitting ? "Creating account…" : "Create Account"}
-          </button>
-
-          <p className="text-xs text-gray-400 text-center">
-            {searchParams.toString()}
-          </p>
-        </form>
-      </main>
-    </AuthGuard>
+        <p className="text-xs text-gray-400 text-center">
+          {searchParams.toString()}
+        </p>
+      </form>
+    </main>
   );
 }
