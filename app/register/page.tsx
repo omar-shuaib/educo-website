@@ -1,19 +1,29 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import AuthGuard from "@/components/authguard";
+import { useAuth } from "@/context/AuthContext";
 
 export default function RegisterPage() {
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const { user, loading } = useAuth();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [phone, setPhone] = useState("");
   const [grade, setGrade] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  // 🚫 Redirect logged-in users away from register
+  useEffect(() => {
+    if (!loading && user) {
+      router.replace("/dashboard");
+    }
+  }, [user, loading, router]);
 
   const handleSignup = async () => {
     if (!email || !password) {
@@ -21,7 +31,7 @@ export default function RegisterPage() {
       return;
     }
 
-    setLoading(true);
+    setSubmitting(true);
 
     const { error } = await supabase.auth.signUp({
       email,
@@ -31,10 +41,11 @@ export default function RegisterPage() {
     if (error) {
       alert(error.message);
     } else {
-      alert("Account created successfully!");
+      alert("Account created! Please check your email to confirm.");
+      router.replace("/login");
     }
 
-    setLoading(false);
+    setSubmitting(false);
   };
 
   return (
@@ -52,14 +63,14 @@ export default function RegisterPage() {
             placeholder="Student name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full border border-gray-300 rounded-lg px-4 py-2"
+            className="w-full border border-gray-300 rounded-lg px-4 py-2 text-gray-900"
           />
 
           <input
             placeholder="Email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full border border-gray-300 rounded-lg px-4 py-2"
+            className="w-full border border-gray-300 rounded-lg px-4 py-2 text-gray-900"
           />
 
           <input
@@ -67,15 +78,16 @@ export default function RegisterPage() {
             placeholder="Password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full border border-gray-300 rounded-lg px-4 py-2"
+            className="w-full border border-gray-300 rounded-lg px-4 py-2 text-gray-900"
           />
 
           <button
+            type="button"
             onClick={handleSignup}
-            disabled={loading}
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold"
+            disabled={submitting}
+            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold disabled:opacity-50"
           >
-            {loading ? "Creating account…" : "Proceed"}
+            {submitting ? "Creating account…" : "Create Account"}
           </button>
 
           <p className="text-xs text-gray-400 text-center">
