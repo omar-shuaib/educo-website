@@ -1,169 +1,147 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
-
+import { useEffect, useState } from "react";
 
 export default function CourseOptionsClient({
-  courseName,
-  isCombinedScience,
+  course,
 }: {
-  courseName: string;
-  isCombinedScience: boolean;
+  course: string;
 }) {
-  const frequencies = isCombinedScience
-    ? [
-        { label: "12 classes / month", value: 12 },
-        { label: "24 classes / month", value: 24 },
-      ]
-    : [
-        { label: "8 classes / month", value: 8 },
-        { label: "16 classes / month", value: 16 },
-        { label: "20 classes / month", value: 20 },
-      ];
+  const router = useRouter();
 
-  const [selectedFrequency, setSelectedFrequency] = useState<number | null>(null);
-  const [learningMode, setLearningMode] =
-    useState<"batch" | "one-to-one" | null>(null);
-      const router = useRouter();
+  const [frequency, setFrequency] = useState<number | null>(null);
+  const [mode, setMode] = useState<string | null>(null);
 
-      const basePrices: Record<number, number> = isCombinedScience
-    ? {
-        12: 4500,
-        24: 8000,
-      }
-    : {
-        8: 3000,
-        16: 5500,
-        20: 6500,
-      };
+  const [displayPrice, setDisplayPrice] = useState(0);
+  const [animate, setAnimate] = useState(false);
 
-  let finalPrice: number | null = null;
-
-  if (selectedFrequency && learningMode) {
-    const base = basePrices[selectedFrequency];
-    finalPrice =
-      learningMode === "one-to-one" ? base + 2000 : base;
+  // 🔥 HARD GUARD (prevents undefined from ever continuing)
+  if (!course) {
+    console.error("❌ COURSE IS UNDEFINED AT ENTRY");
   }
 
+  // 🔥 PRICE LOGIC
+  const price =
+    frequency && mode
+      ? mode === "1-1"
+        ? frequency * 1000
+        : frequency * 500
+      : 0;
 
-  return (
-    <>
-      {/* Frequency selection */}
-      <div className="mb-12 max-w-md">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">
-          Classes per month
-        </h2>
+  // 🔥 ANIMATION
+  useEffect(() => {
+    setAnimate(true);
+    setDisplayPrice(price);
 
-        <div className="grid gap-4">
-          {frequencies.map((freq) => {
-            const isSelected = selectedFrequency === freq.value;
+    const t = setTimeout(() => setAnimate(false), 200);
+    return () => clearTimeout(t);
+  }, [price]);
 
-            return (
-              <button
-                key={freq.value}
-                onClick={() => setSelectedFrequency(freq.value)}
-                className={`w-full rounded-lg px-6 py-4 text-left transition border
-                  ${
-                    isSelected
-                      ? "bg-blue-600 border-blue-600 text-white"
-                      : "bg-white border-gray-300 text-gray-900 hover:border-blue-600 hover:bg-blue-50"
-                  }
-                `}
-              >
-                <span className="font-semibold">
-                  {freq.label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Learning mode selection */}
-      <div className="max-w-md">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">
-          Learning mode
-        </h2>
-
-        <div className="grid gap-4">
-          <button
-            onClick={() => setLearningMode("batch")}
-            className={`w-full rounded-lg px-6 py-4 text-left transition border
-              ${
-                learningMode === "batch"
-                  ? "bg-blue-600 border-blue-600 text-white"
-                  : "bg-white border-gray-300 text-gray-900 hover:border-blue-600 hover:bg-blue-50"
-              }
-            `}
-          >
-            <span className="font-semibold">
-              Group Batch
-            </span>
-            <p
-              className={`text-sm ${
-                learningMode === "batch"
-                  ? "text-blue-100"
-                  : "text-gray-600"
-              }`}
-            >
-              Up to 5 students per batch
-            </p>
-          </button>
-
-          <button
-            onClick={() => setLearningMode("one-to-one")}
-            className={`w-full rounded-lg px-6 py-4 text-left transition border
-              ${
-                learningMode === "one-to-one"
-                  ? "bg-blue-600 border-blue-600 text-white"
-                  : "bg-white border-gray-300 text-gray-900 hover:border-blue-600 hover:bg-blue-50"
-              }
-            `}
-          >
-            <span className="font-semibold">
-              1:1 Personal Tuition
-            </span>
-            <p
-              className={`text-sm ${
-                learningMode === "one-to-one"
-                  ? "text-blue-100"
-                  : "text-gray-600"
-              }`}
-            >
-              One-on-one with the teacher
-            </p>
-          </button>
-        </div>
-      </div>
-            {/* Pricing display */}
-      {finalPrice && (
-        <div className="mt-12 max-w-md rounded-xl bg-white border border-gray-200 p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">
-            Monthly Fee
-          </h3>
-
-          <p className="text-3xl font-bold text-blue-600 mb-4">
-            ₹{finalPrice.toLocaleString()}
-          </p>
-
-          <button
-            onClick={() => {
-                if (!selectedFrequency || !learningMode || !finalPrice) return;
-
-                router.push(
-                `/checkout?course=${courseName}&freq=${selectedFrequency}&mode=${learningMode}&price=${finalPrice}`
-                );
-            }}
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold transition"
-            >
-            Proceed to Checkout
-            </button>
-
-        </div>
-      )
+  const handleContinue = () => {
+    if (!course) {
+      alert("Course missing — go back and select again");
+      return;
     }
 
-    </>
+    if (!frequency || !mode) {
+      alert("Select frequency and mode");
+      return;
+    }
+
+    console.log("✅ COURSE BEING SENT:", course);
+    console.log("➡️ FULL DATA:", {
+      course,
+      frequency,
+      mode,
+      price,
+    });
+
+    router.push(
+      `/checkout?course=${encodeURIComponent(
+        course
+      )}&frequency=${frequency}&mode=${encodeURIComponent(mode)}`
+    );
+  };
+
+  return (
+    <main className="min-h-screen bg-gray-50 text-gray-900 px-8 py-16">
+      {/* TITLE */}
+      <h1 className="text-5xl font-bold mb-4 capitalize">
+        {course || "No course"}
+      </h1>
+
+      <p className="text-gray-600 mb-12 text-lg">
+        Choose how you want to learn
+      </p>
+
+      {/* FREQUENCY */}
+      <section className="mb-16">
+        <h2 className="text-2xl font-semibold mb-6">
+          Classes per week
+        </h2>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {[2, 3, 5].map((f) => (
+            <button
+              key={f}
+              onClick={() => setFrequency(f)}
+              className={`h-28 rounded-2xl text-xl font-semibold border transition-all ${
+                frequency === f
+                  ? "bg-blue-600 text-white scale-105 shadow-lg"
+                  : "bg-white hover:bg-gray-100"
+              }`}
+            >
+              {f} / week
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* MODE */}
+      <section className="mb-12">
+        <h2 className="text-2xl font-semibold mb-6">
+          Mode
+        </h2>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {["online", "offline", "1-1"].map((m) => (
+            <button
+              key={m}
+              onClick={() => setMode(m)}
+              className={`h-28 rounded-2xl text-xl font-semibold border transition-all ${
+                mode === m
+                  ? "bg-blue-600 text-white scale-105 shadow-lg"
+                  : "bg-white hover:bg-gray-100"
+              }`}
+            >
+              {m}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* PRICE + CTA */}
+      <div className="flex items-center justify-between mt-10">
+        <div
+          className={`text-3xl font-bold text-blue-600 transition-all duration-200 ${
+            animate ? "scale-110 opacity-80" : "scale-100 opacity-100"
+          }`}
+        >
+          ₹{displayPrice}
+          <span className="text-base font-medium text-gray-500 ml-2">
+            / month
+          </span>
+        </div>
+
+        <button
+          onClick={handleContinue}
+          disabled={!frequency || !mode}
+          className="bg-blue-600 hover:bg-blue-700 text-white px-10 py-4 rounded-xl text-lg font-semibold disabled:opacity-50"
+        >
+          Continue
+        </button>
+      </div>
+    </main>
   );
 }

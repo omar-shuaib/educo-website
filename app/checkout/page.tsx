@@ -1,110 +1,106 @@
 "use client";
 
-import { useSearchParams, useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import AuthGuard from "@/components/authguard";
 import { supabase } from "@/lib/supabaseClient";
-import { useAuth } from "@/context/AuthContext";
 
 export default function CheckoutPage() {
-  const searchParams = useSearchParams();
   const router = useRouter();
-  const { user } = useAuth();
+  const params = useSearchParams();
 
-  const [saving, setSaving] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const course = params.get("course") || "";
+  const frequency = Number(params.get("frequency") || 0);
+  const mode = params.get("mode") || "";
 
-  const course = searchParams.get("course");
-  const frequency = searchParams.get("freq");
-  const mode = searchParams.get("mode");
-  const price = searchParams.get("price");
+  const price =
+    frequency && mode
+      ? mode === "1-1"
+        ? frequency * 1000
+        : frequency * 500
+      : 0;
+
+  const [loading, setLoading] = useState(false);
 
   const handleEnroll = async () => {
-    if (!user) return;
+    setLoading(true);
 
-    setSaving(true);
-    setErrorMsg(null);
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      alert("Login required");
+      setLoading(false);
+      return;
+    }
 
     const { error } = await supabase.from("enrollments").insert({
       user_id: user.id,
       course,
       frequency,
       mode,
-      price: price ? Number(price) : null,
+      price,
     });
 
     if (error) {
-      // PostgreSQL unique constraint error
-      if (error.code === "23505") {
-        setErrorMsg("You are already enrolled in this course.");
-      } else {
-        console.error(error);
-        setErrorMsg("Something went wrong. Please try again.");
-      }
-      setSaving(false);
+      console.error(error);
+      alert("Enrollment failed");
+      setLoading(false);
       return;
     }
 
+    alert("Enrollment successful!");
     router.push("/dashboard");
   };
 
   return (
-    <AuthGuard>
-      <main className="min-h-screen bg-gray-50 px-6 py-20">
-        <h1 className="text-4xl font-bold text-gray-900 mb-8">
-          Checkout
-        </h1>
+    <main className="min-h-screen bg-gray-50 px-6 py-20 text-gray-900">
+      <h1 className="text-4xl font-bold mb-8 text-gray-900">
+        Checkout
+      </h1>
 
-        <div className="max-w-md bg-white border border-gray-200 rounded-xl p-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">
-            Order Summary
-          </h2>
+      <div className="max-w-md bg-white border border-gray-200 rounded-xl p-6 space-y-5 shadow-sm">
 
-          <div className="space-y-3 text-gray-700">
-            <div className="flex justify-between">
-              <span>Course</span>
-              <span className="font-medium capitalize">
-                {course}
-              </span>
-            </div>
-
-            <div className="flex justify-between">
-              <span>Classes / month</span>
-              <span className="font-medium">
-                {frequency}
-              </span>
-            </div>
-
-            <div className="flex justify-between">
-              <span>Mode</span>
-              <span className="font-medium capitalize">
-                {mode?.replace("-", " ")}
-              </span>
-            </div>
-
-            <div className="border-t pt-4 mt-4 flex justify-between text-lg font-semibold">
-              <span>Total</span>
-              <span className="text-blue-600">
-                ₹{price}
-              </span>
-            </div>
-          </div>
-
-          {errorMsg && (
-            <p className="mt-4 text-sm text-red-600">
-              {errorMsg}
-            </p>
-          )}
-
-          <button
-            onClick={handleEnroll}
-            disabled={saving}
-            className="mt-6 w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold disabled:opacity-50"
-          >
-            {saving ? "Saving…" : "Confirm Enrollment"}
-          </button>
+        <div>
+          <p className="text-sm text-gray-500">Course</p>
+          <p className="font-semibold text-gray-900 capitalize">
+            {course}
+          </p>
         </div>
-      </main>
-    </AuthGuard>
+
+        <div>
+          <p className="text-sm text-gray-500">Frequency</p>
+          <p className="text-gray-900">
+            {frequency} / week
+          </p>
+        </div>
+
+        <div>
+          <p className="text-sm text-gray-500">Mode</p>
+          <p className="text-gray-900 capitalize">
+            {mode}
+          </p>
+        </div>
+
+        <div className="pt-4 border-t">
+          <p className="text-sm text-gray-500">Total Price</p>
+          <p className="text-2xl font-bold text-blue-600">
+            ₹{price}
+            <span className="text-sm text-gray-500 ml-2">
+              / month
+            </span>
+          </p>
+        </div>
+
+        <button
+          onClick={handleEnroll}
+          disabled={loading}
+          className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold disabled:opacity-50"
+        >
+          {loading ? "Processing..." : "Confirm Enrollment"}
+        </button>
+
+      </div>
+    </main>
   );
 }
